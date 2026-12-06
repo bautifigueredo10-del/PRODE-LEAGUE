@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>PRODE DIARIO</title>
+<style>
+:root{--y:#ffd21a;--bg:#101010;--panel:#1b1b1b;--muted:#aaa;--line:#333}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:25px 18px 20px;background:linear-gradient(135deg,#242424,#090909);border-bottom:3px solid var(--y);text-align:center}
+.logo{font-size:12px;letter-spacing:5px;color:var(--y);font-weight:bold}.title{font-size:34px;font-weight:900;margin:7px 0}.sub{color:#bbb;font-size:13px}
+main{max-width:760px;margin:auto;padding:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+h2{font-size:18px;margin:0 0 13px}h2 span{color:var(--y)}
+input,select,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #444;background:#111;color:#fff}
+input,select{width:100%;margin:5px 0 10px}button{background:var(--y);color:#111;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#333;color:white}button.danger{background:#7c2525;color:white}.full{width:100%}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.match{padding:13px 0;border-top:1px solid var(--line)}.match:first-of-type{border:0}
+.teams{font-weight:bold;margin-bottom:10px}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.choice{background:#292929;color:#fff;border:1px solid #444;padding:10px 4px}.choice.active{background:var(--y);color:#111;border-color:var(--y)}
+.small{font-size:12px;color:var(--muted)}.tag{display:inline-block;background:#292929;color:var(--y);padding:5px 8px;border-radius:20px;font-size:11px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--y);font-size:12px}
+.admin{display:none}.admin.show{display:block}.muted{color:var(--muted)}.pill{font-size:12px;color:var(--y)}
+footer{text-align:center;color:#777;font-size:11px;padding:20px}
+</style></head>
+<body>
+<header><div class="logo">EL JUEGO DE LOS QUE SABEN</div><div class="title">PRODE <span style="color:#ffd21a">DIARIO</span></div><div class="sub">Pronosticá · Sumá puntos · Subí en el ranking</div></header>
+<main>
+<section class="card">
+<h2><span>01.</span> Entrar al prode</h2>
+<label class="small" for="nick">Tu apodo</label><input id="nick" placeholder="Ej: El10DeSiempre" maxlength="22">
+<button class="full" onclick="join()">INGRESAR</button>
+<div id="welcome" class="small" style="margin-top:9px"></div>
+</section>
+<section class="card"><h2><span>02.</span> Partidos y pronósticos</h2><div class="small" style="margin-bottom:12px">Elegí una doble oportunidad para cada partido: 1X, 12 o 2X.</div><div id="matches"></div></section>
+<section class="card"><h2><span>03.</span> Ranking</h2><div class="small" style="margin-bottom:8px">Tabla de posiciones del prode</div><table><thead><tr><th>#</th><th>Participante</th><th>Puntos</th></tr></thead><tbody id="ranking"></tbody></table></section>
+<section class="card"><h2><span>04.</span> Administración</h2><div class="small">Panel de demostración. En esta versión, los cambios se guardan solamente en este dispositivo.</div><button class="secondary full" onclick="adminLogin()">ABRIR PANEL ADMIN</button>
+<div id="admin" class="admin">
+<div class="row"><input id="newMatch" placeholder="Ej: Boca vs River"><button onclick="addMatch()">AGREGAR</button></div>
+<div id="adminMatches"></div>
+<div style="margin-top:15px"><input id="removeNick" placeholder="Apodo a eliminar"><button class="danger full" onclick="removePlayer()">ELIMINAR PARTICIPANTE</button></div>
+<button class="secondary full" style="margin-top:10px" onclick="logout()">CERRAR PANEL</button>
+</div></section>
+<footer>PRODE DIARIO · Solo puntos y premios simbólicos · Sin dinero</footer>
+</main>
+<script>
+const KEY='prode_diario_demo_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{players:[],matches:[{id:1,teams:'Boca vs. River',result:''},{id:2,teams:'Newell’s vs. Rosario Central',result:''},{id:3,teams:'River vs. Independiente',result:''}]};
+let current='',isAdmin=false;
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function join(){let n=document.getElementById('nick').value.trim();if(!n)return alert('Escribí un apodo.');let p=data.players.find(x=>x.nick.toLowerCase()===n.toLowerCase());if(!p){p={nick:n,points:0,picks:{}};data.players.push(p)}current=p.nick;document.getElementById('welcome').textContent='¡Listo, '+current+'! Ya podés pronosticar.';save()}
+function pick(id,v){if(!current)return alert('Primero ingresá con tu apodo.');let p=data.players.find(x=>x.nick===current);p.picks[id]=v;save()}
+function render(){
+document.getElementById('matches').innerHTML=data.matches.map(m=>{let p=data.players.find(x=>x.nick===current),v=p?.picks[m.id]||'';return `<div class="match"><div class="teams">${esc(m.teams)} <span class="tag">${m.result?'FINALIZADO':'ABIERTO'}</span></div><div class="choices">${['1X','12','2X'].map(c=>`<button class="choice ${v===c?'active':''}" ${m.result?'disabled':''} onclick="pick(${m.id},'${c}')">${c}</button>`).join('')}</div><div class="small" style="margin-top:7px">${m.result?'Resultado: '+esc(m.result):'1X: local o empate · 12: gana uno de los dos · 2X: visitante o empate'}</div></div>`}).join('')||'<p class="muted">Todavía no hay partidos cargados.</p>';
+document.getElementById('ranking').innerHTML=[...data.players].sort((a,b)=>b.points-a.points).map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.nick)} ${p.nick===current?'(vos)':''}</td><td><b>${p.points}</b></td></tr>`).join('')||'<tr><td colspan="3" class="muted">Todavía no hay participantes.</td></tr>';
+document.getElementById('adminMatches').innerHTML=data.matches.map(m=>`<div class="match"><b>${esc(m.teams)}</b><div class="row"><select id="res${m.id}"><option value="">Cargar resultado</option><option>1</option><option>X</option><option>2</option></select><button onclick="setResult(${m.id})">GUARDAR</button><button class="danger" onclick="delMatch(${m.id})">BORRAR</button></div></div>`).join('');
+}
+function adminLogin(){if(prompt('Contraseña de demostración:')==='1011'){isAdmin=true;document.getElementById('admin').classList.add('show')}else alert('Contraseña incorrecta.')}
+function logout(){isAdmin=false;document.getElementById('admin').classList.remove('show')}
+function addMatch(){if(!isAdmin)return;let t=document.getElementById('newMatch').value.trim();if(!t)return;data.matches.push({id:Date.now(),teams:t,result:''});document.getElementById('newMatch').value='';save()}
+function delMatch(id){if(!isAdmin)return;if(confirm('¿Borrar este partido?')){data.matches=data.matches.filter(m=>m.id!==id);save()}}
+function setResult(id){if(!isAdmin)return;let m=data.matches.find(x=>x.id===id),r=document.getElementById('res'+id).value;if(!r)return alert('Elegí 1, X o 2.');m.result=r;data.players.forEach(p=>{let pick=p.picks[id];let ok=pick==='1X'&&(r==='1'||r==='X')||pick==='12'&&(r==='1'||r==='2')||pick==='2X'&&(r==='2'||r==='X');if(ok)p.points+=1});save()}
+function removePlayer(){if(!isAdmin)return;let n=document.getElementById('removeNick').value.trim();data.players=data.players.filter(p=>p.nick.toLowerCase()!==n.toLowerCase());if(current.toLowerCase()===n.toLowerCase())current='';document.getElementById('removeNick').value='';save()}
+render();
+</script></body></html>
